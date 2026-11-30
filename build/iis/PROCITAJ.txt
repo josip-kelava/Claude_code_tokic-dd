@@ -1,0 +1,23 @@
+UNI TKAT – postavljanje na IIS uz TMConnect V2
+================================================
+
+1. Mapu "unitkat" kopirati na IIS server na kojem radi TMConnect V2,
+   kao virtualni direktorij istog web sitea, npr.
+   https://servisi.tokic.hr/unitkat/
+   (ista adresa i port kao TMConnectV2.svc -> CORS nije potreban).
+
+2. Virtualni direktorij: statički sadržaj, samo čitanje, bez ASP.NET-a.
+   web.config u mapi dodaje MIME tip za .bin, isključuje popis datoteka
+   i dodaje sigurnosna zaglavlja.
+
+3. Provjera:
+   - https://servisi.tokic.hr/unitkat/  -> traži lozinku (istu kao do sada)
+   - prototip -> ikona korisnika -> prijava TKAT korisničkim imenom i lozinkom
+   - otvoriti artikl: vaša cijena i zalihe po poslovnicama
+   - filter Dostupnost -> "Nema na zalihi": učitavaju se datoteke iz nz/
+
+Prototip na *.tokic.hr sam koristi /TMConnectV2/TMConnectV2.svc na istoj
+adresi. Ne poziva ništa osim GetErpInformation (samo čitanje).
+Lozinka kupca je samo u memoriji otvorene stranice.
+
+Ažuriranje: cijelu mapu zamijeniti novom verzijom (stare nz/*.bin obrisati).
