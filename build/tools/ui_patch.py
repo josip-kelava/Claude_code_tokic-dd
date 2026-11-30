@@ -133,7 +133,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("det")&&$
     out = rep('function renderSearch(){', erpjs + '\nfunction renderSearch(){')
     out = rep('<div class="toprow">', '<div class="toprow"><form id="custf" class="custf" autocomplete="off"><label for="cust" class="sr">K-šifra kupca</label><input id="cust" placeholder="K-šifra kupca" spellcheck="false"><label for="custpw" class="sr">Lozinka</label><input id="custpw" type="password" placeholder="Lozinka" style="display:none"><button type="submit">Prijava</button></form><span id="custst" class="custst"></span>')
     out = rep("var priceCell=x.net>0?'<b>'+eur(p)+'</b><div class=\"meta\">'+alt+'</div>'",
-              "var priceCell=x.net>0?(x._cust?'<div class=\"meta\">vaša cijena'+(x._reb?' (−'+x._reb+' %)':'')+'</div>':'')+'<b>'+eur(p)+'</b><div class=\"meta\">'+alt+'</div>'+(x._cust&&x._mpc?'<div class=\"meta\">MPC '+eur(x._mpc)+'</div>':'')")
+              "var priceCell=x.net>0?(x._cust?'<div class=\"meta\">vaša cijena'+(x._reb?' (−'+x._reb+' %)':'')+'</div>':'')+'<b>'+eur(p)+'</b><div class=\"meta\">'+alt+'</div>'+(x._cust&&x._mpc?'<div class=\"meta\">MPC '+eur(x._mpc)+'</div>':'')+(x._erp&&!x._cust&&!ERP.url?'<div class=\"meta\">bez vašeg popusta (DEMO)</div>':'')")
     out = rep("  renderCart();\n  window.scrollTo(0,_y);\n}\n", "  renderCart();\n  window.scrollTo(0,_y);\n  erpBadge();setTimeout(erpRefresh,0);\n}\n")
     out = rep("h+='<h3>Svojstva</h3>'", "h+=erpDetail(x);h+='<h3>Svojstva</h3>'")
     out = rep('if(t.id==="treetog"){', 'if(t.id==="custout"){erpLogout();return;}\n  if(t.id==="treetog"){')
@@ -144,7 +144,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("det")&&$
            '.tmx{margin-top:10px;font-size:13px}.tmx pre{white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;background:var(--surface-2);padding:8px;border-radius:6px;font-size:11px}'
            '@media (max-width:720px){.custf input{width:120px}}')
     out = rep('.dimbar{display:flex;', css + '\n.dimbar{display:flex;')
-    out = rep('<title>T-kat · Univerzalni artikli (prototip)</title>', '<title>UNI TKAT · Univerzalni artikli</title>')
+    out = rep('<title>T-kat · Univerzalni artikli (prototip)</title>', '<title>UNIKAT - Tokić univerzalni artikli</title><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32"><link rel="icon" type="image/png" href="favicon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#004990">')
     import redesign_patch
     out = redesign_patch.apply(out, rep)
     return out

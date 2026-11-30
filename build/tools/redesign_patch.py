@@ -18,8 +18,7 @@ def apply(out, _unused=None):
     i_cart = SVG('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.5-1.2L21 7H6"/>', 26)
     cust = re.search(r'<form id="custf".*?</form>', old, re.S).group(0)
     new = ('<header class="top"><div class="wrap hdr">'
-      '<a class="logo" href="#" id="home" aria-label="UNI TKAT – početna">' + logo + '</a>'
-      '<div class="brandtxt"><b>UNI TKAT</b><span>Univerzalni asortiman</span></div>'
+      '<a class="logo logo-sub" href="#" id="home" aria-label="UNIKAT – Tokić univerzalni artikli, početna">' + logo + '<span>Univerzalni asortiman</span></a>'
       '<nav class="mainnav" aria-label="Glavna navigacija">'
         '<a href="#" id="navuni" data-home aria-current="page">' + i_grid + 'Kategorije</a>'
         '<a href="#" data-view="brands">' + i_tag + 'Brendovi</a>'
@@ -39,14 +38,12 @@ def apply(out, _unused=None):
     i = out.index('function renderHome(){'); j = out.index('\n}\n', i) + 3
     home = r'''var HEROIMG="''' + hero + r'''";
 function renderHome(){
-  var h='<section class="hero" style="background-image:url('+HEROIMG+')"><div class="ht"><div class="kick">UNI TKAT</div><h1>Univerzalni katalog za ključne artikle</h1><p>Gume, akumulatori, ulja, brisači, alati, servisna oprema i još mnogo više – sve na jednom mjestu.</p><button class="cta" data-scroll="kat">Pregledaj kategorije <span aria-hidden="true">›</span></button></div></section>';
+  var h='<section class="hero" style="background-image:url('+HEROIMG+')"><div class="ht"><div class="kick">UNIKAT</div><h1>Univerzalni katalog za ključne artikle</h1><p>Gume, akumulatori, ulja, brisači, alati, servisna oprema i još mnogo više – sve na jednom mjestu.</p><button class="cta" data-scroll="kat">Pregledaj kategorije <span aria-hidden="true">›</span></button></div></section>';
   h+='<section id="kat" aria-labelledby="kath"><div class="sechead"><h2 id="kath">Kategorije</h2><button class="lnk" data-scroll="sve">Sve kategorije <span aria-hidden="true">→</span></button></div><div class="gcards">';
   TREE.forEach(function(c){var img=CATIMG[c.id]?'<img alt="" src="'+LOCAL[CATIMG[c.id]]+'">':'<span class="gph" aria-hidden="true">•••</span>';
     h+='<button class="gcard" data-cat-open="'+c.id+'">'+img+'<b>'+esc(c.name)+' <span aria-hidden="true">›</span></b></button>';});
   h+='</div></section>';
-  h+='<section class="panel" aria-labelledby="qh"><h2 id="qh">Najtraženije</h2><div class="quick">';
-  QUICK.forEach(function(q){h+='<button data-sub="'+q[0]+'"><b>'+esc(q[1])+'</b><span>'+esc(q[2])+'</span></button>';});
-  h+='</div></section><section id="sve" aria-labelledby="sveh"><h2 id="sveh" class="h2b">Sve kategorije</h2><div class="cats">';
+  h+='<section id="sve" aria-labelledby="sveh"><h2 id="sveh" class="h2b">Sve kategorije</h2><div class="cats">';
   TREE.forEach(function(c){
     var tot=c.subs.reduce(function(a,s){return a+countSub(s[0]);},0);
     h+='<article class="card"><div class="head">'+(CATIMG[c.id]?'<img class="ph" style="object-fit:contain;background:#fff;border-style:solid;padding:3px" alt="" src="'+LOCAL[CATIMG[c.id]]+'">':'<div class="ph" aria-hidden="true">foto</div>')+'<div><h3><button data-cat-open="'+c.id+'">'+esc(c.name)+'</button></h3><div class="meta">'+(function(){var all=tot+c.subs.reduce(function(a,s){return a+(NZC[s[0]]||0);},0);return (tot?tot+" sa zalihom":"bez zalihe")+(all>tot?" · "+all+" ukupno":"");})()+'</div></div></div><ul>';
@@ -105,6 +102,8 @@ function renderNovosti(){var L=[["30. 11. 2026.","Svi univerzalni artikli: i oni
       'header.top .custst .mode{font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:9px;background:#FDE8EA;color:#B00015;margin:0 4px}header.top .custst .mode.on{background:#E3F1E6;color:#1B6B2F}header.top .search{min-width:190px}'
       'header.top .custst{color:var(--text);white-space:nowrap}header.top .custst button{border:1px solid var(--line);color:var(--brand);background:none}'
       'body.home .tree{display:none}'
+      'header.top .logo.logo-sub{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none}header.top .logo.logo-sub span{font-size:13.5px;text-align:center;font-weight:600;letter-spacing:.02em;color:var(--muted);line-height:1;white-space:nowrap}'
+      '@media (max-width:720px){header.top .logo.logo-sub span{font-size:12px}}'
       '#sve .cats{align-items:stretch}#sve .card{display:flex;flex-direction:column}#sve .card li.more{display:none}#sve .card.open li.more{display:list-item}'
       '#sve .card li .meta{white-space:nowrap}#sve .card li .meta small{color:var(--muted);font-size:12px;font-weight:400}#sve .morebtn{margin-top:auto;align-self:flex-start;background:none;border:0;color:var(--brand);font-weight:700;font-size:14.5px;padding:12px 2px 2px;cursor:pointer;min-height:0}#sve .morebtn:hover{text-decoration:underline}'
       '.bancar{position:relative;margin:6px auto 24px;max-width:1100px}.banvp{overflow:hidden;border-radius:16px;box-shadow:0 4px 18px rgba(10,44,94,.1)}.bantr{display:flex;transition:transform .5s ease}.banslide{flex:0 0 100%;display:block}.banslide img{display:block;width:100%;height:auto}'
