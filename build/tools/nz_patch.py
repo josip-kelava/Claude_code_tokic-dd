@@ -48,6 +48,8 @@ function nzWait(g){var f=NZF[g];
         'document.addEventListener("click",function(e){if(e.target.closest("[data-nzall]")){var gs=Object.keys(NZF).filter(function(g){return !NZF[g].ok;});$("main").innerHTML=\'<div class="panel empty nzload" role="status"><span class="spin" aria-hidden="true"></span><b>Učitavam artikle bez zalihe…</b></div>\';Promise.all(gs.map(loadNZ)).then(render,function(){render();toast("Učitavanje artikala bez zalihe nije uspjelo.");});return;}if(e.target.closest("[data-nzon]"))')
     rep('''+res.length+' artikala u univerzalnom asortimanu.</p></div>';''',
         '''+res.length+' artikala u univerzalnom asortimanu.'+(nzAll?'':' Pretražuju se artikli sa zalihom. <button type="button" class="lnk" data-nzall>Uključi i '+nzTot+' artikala bez zalihe</button>')+'</p></div>';''')
+    # Dostupnost: uvijek prikaži i kad postoji samo jedna opcija (Dostupno ili Nema na zalihi)
+    rep('if(keys.length<2&&!(S.sel[f.k]||[]).length)return;', 'if(keys.length<2&&!(S.sel[f.k]||[]).length&&f.k!=="_av")return;')
     css = ('.nzbtn{display:block;margin:14px auto 0;background:var(--brand);color:#fff;border:0;border-radius:22px;padding:11px 22px;font-weight:700;cursor:pointer}'
            '.nzload{display:flex;flex-direction:column;align-items:center;gap:8px}.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:nzs 0.8s linear infinite}@keyframes nzs{to{transform:rotate(360deg)}}'
            '@media (prefers-reduced-motion:reduce){.spin{animation:none}}')

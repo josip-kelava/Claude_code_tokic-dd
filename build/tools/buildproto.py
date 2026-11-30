@@ -60,7 +60,7 @@ if os.path.exists(D+'/sql/r21.xlsx'):
 print('r21 rows', len(R21), 'bez zalihe', sum(1 for r in R21 if STK.get(r[1].lstrip('#'), 0) <= 0))
 isnz = lambda s_: STK.get(s_, 0) <= 0
 netof = lambda s_: round(MPC[s_] / 1.25, 2) if MPC.get(s_) else 0
-avbucket = lambda q_: ['Više od 10 kom'] if q_ > 10 else (['1–10 kom'] if q_ > 0 else ['Nema na zalihi'])
+avbucket = lambda q_: ['Dostupno'] if q_ > 0 else ['Nema na zalihi']   # filter Dostupnost: samo Dostupno / Nema na zalihi
 print('mpc', len(MPC), 'stock', len(STK))
 _n0 = len(items); items = [i for i in items if i['sku'] in STK]; print('dropped (no stock data yet)', _n0 - len(items))
 # ---------- facets ----------
@@ -302,7 +302,13 @@ for fp in glob.glob(D+'/img/fetched/*'):
 blk.append('var LOCAL = ' + J(LOCAL) + ';')
 blk.append('var VOLK = [["423",1],["2503",1],["2125",1],["684",0.001]];')
 CATPICK = {'gume':'488007','akumulatori':'125163','ulja':'197348','tekucine':'121634','brisaci':'182358','alati':'134411','servis':'119391','kemija':'172459','dodatna':'110019','potrosni':'102291','zarulje':'106954','industrija':'314977'}
-blk.append('var CATIMG = ' + J({k: v for k, v in CATPICK.items() if v in LOCAL}) + ';')
+CATIMG = {k: v for k, v in CATPICK.items() if v in LOCAL}
+for fp in glob.glob(D+'/kategorije/*'):   # slike kategorija koje zamjenjuju sliku artikla (npr. tekucine.jpg, zastita.jpg)
+    cid = os.path.basename(fp).rsplit('.', 1)[0]
+    im = Image.open(fp).convert('RGB'); im.thumbnail((360, 360)); buf = io.BytesIO(); im.save(buf, 'JPEG', quality=80, optimize=True)
+    LOCAL['cat:' + cid] = 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode(); CATIMG[cid] = 'cat:' + cid
+    blk.append('LOCAL[' + J('cat:' + cid) + '] = ' + J(LOCAL['cat:' + cid]) + ';')
+blk.append('var CATIMG = ' + J(CATIMG) + ';')
 blk.append('var REMOTE = ' + ('true' if os.environ.get('TKAT_REMOTE') else 'false') + ';')
 blk.append('function pics(o){var r=REMOTE?(PIC[o.sku]||[]).map(function(f){return IMGBASE+encodeURIComponent(f);}):[];if(LOCAL[o.sku]){r=[LOCAL[o.sku]].concat(r.slice(1));}o.imgs=r;o.thumb=r[0]||null;}')
 print('local images', len(LOCAL), sum(len(v) for v in LOCAL.values()))
@@ -371,7 +377,7 @@ function mkRow(r){var o={sku:r[0],name:r[1],brand:r[2]||"—",ean:r[3],sub:"k"+r
   return o;}
 ROWS.forEach(function(r){I.push(mkRow(r));});
 GUME.forEach(function(o){o.br=o.tok;o.hub=0;o.cen=0;o.real=true;pics(o);o.avl=[[o.tok,"na zalihi"]];I.push(o);});
-I.forEach(function(x){if(x.real)return;x.avl=[[x.br,"na zalihi"]];x._av=[x.br>10?"Više od 10 kom":x.br>0?"1–10 kom":"Nema na zalihi"];});''')
+I.forEach(function(x){if(x.real)return;x.avl=[[x.br,"na zalihi"]];x._av=[x.br>0?"Dostupno":"Nema na zalihi"];});''')
 a, b = find('var TREE = ['), find('I.forEach(function(x){if(x.real)return;')
 L[a:b+1] = blk
 out = '\n'.join(L)
