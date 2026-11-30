@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>T-kat · Univerzalni artikli (prototip)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#004990; --brand-deep:#083A6B; --brand-soft:#E8F1FB; --brand-line:#C9D6E5;
+  --accent:#E2001A; --ok:#0B5D2A; --ok-bg:#E3F4EA; --warn:#8A4B08; --warn-bg:#FCEFD9;
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface-2:#F7FAFD; --line:#DCE2EA; --line-2:#EEF2F6;
+  --text:#0A0F16; --text-2:#1F3550; --muted:#55657A; --on-brand:#FFFFFF; --on-brand-muted:#A8CBEF;
+  --ph:#EEF2F6; --ph-line:#B9C5D3;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --brand:#3B8FE0; --brand-deep:#A8CBEF; --brand-soft:#132A44; --brand-line:#24425F;
+    --accent:#FF3348; --ok:#7FD39C; --ok-bg:#12321F; --warn:#F2B66B; --warn-bg:#3A2810;
+    --bg:#0A0F16; --surface:#0D1724; --surface-2:#111E2E; --line:#1E2D40; --line-2:#16243A;
+    --text:#EDF1F6; --text-2:#C9D4E2; --muted:#93A3B8; --on-brand:#FFFFFF; --on-brand-muted:#D6E6F7;
+    --ph:#16243A; --ph-line:#2B3F57;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --brand:#3B8FE0; --brand-deep:#A8CBEF; --brand-soft:#132A44; --brand-line:#24425F;
+  --accent:#FF3348; --ok:#7FD39C; --ok-bg:#12321F; --warn:#F2B66B; --warn-bg:#3A2810;
+  --bg:#0A0F16; --surface:#0D1724; --surface-2:#111E2E; --line:#1E2D40; --line-2:#16243A;
+  --text:#EDF1F6; --text-2:#C9D4E2; --muted:#93A3B8; --on-brand:#FFFFFF; --on-brand-muted:#D6E6F7;
+  --ph:#16243A; --ph-line:#2B3F57;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Arial,Helvetica,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.sr{position:absolute;left:-9999px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px}
+
+/* header */
+header.top{background:#004990;color:#fff;position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;min-height:64px;padding-block:8px}
+.logo{display:flex;align-items:center;background:#fff;border-radius:6px;padding:6px 8px;min-height:44px}
+.logo img{height:30px;width:auto;display:block}
+.search{flex:1 1 380px;display:flex;gap:8px;min-width:0}
+.search input{flex:1;min-width:0;height:44px;border:0;border-radius:6px;padding:0 14px;font-size:15px;background:#fff;color:#0A0F16}
+.toprow{display:flex;align-items:center;gap:12px}
+.seg{display:inline-flex;border:1px solid #3B8FE0;border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;color:#fff;padding:9px 12px;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#004990;font-weight:700}
+.cartbtn{background:#E2001A;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px}
+.subnav{background:#083A6B}
+.subnav .wrap{display:flex;gap:4px;flex-wrap:wrap}
+.subnav a{color:#fff;padding:10px 14px;font-size:13px}
+.subnav a[aria-current="page"]{background:#004990;font-weight:600}
+
+/* layout */
+.layout{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;padding-block:20px 48px}
+.tree{flex:1 1 240px;max-width:280px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px}
+.content{flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.tree h2{font-size:13px;margin:8px 10px 6px;color:var(--muted);font-weight:600}
+.tree ul{list-style:none;margin:0;padding:0}
+.tree .cat{width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:6px;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;gap:8px;min-height:40px;align-items:center}
+.tree .cat:hover{background:var(--surface-2)}
+.tree .cat[aria-expanded="true"]{color:var(--brand)}
+.tree .chev{transition:transform .15s;color:var(--muted)}
+.tree .cat[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.tree .subs{padding:2px 0 8px 10px}
+.tree .sub{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--text-2);font-size:13px;min-height:34px;align-items:center}
+.tree .sub:hover{background:var(--surface-2)}
+.tree .sub[aria-current="true"]{background:var(--brand-soft);color:var(--brand-deep);font-weight:600}
+.tree .n{color:var(--muted);font-size:12px;font-weight:400}
+
+.crumb{font-size:13px;color:var(--muted)}
+.crumb button{border:0;background:none;color:var(--brand);cursor:pointer;padding:0}
+h1{margin:0;font-size:28px;letter-spacing:-.4px}
+.lead{margin:6px 0 0;color:var(--text-2);max-width:72ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.panel h2{margin:0 0 12px;font-size:16px}
+
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.quick button{text-align:left;border:1px solid var(--brand-line);background:var(--surface-2);border-radius:8px;padding:12px 14px;cursor:pointer;min-height:64px}
+.quick b{display:block;color:var(--brand);font-size:14px}
+.quick span{font-size:12px;color:var(--muted)}
+
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card .head{display:flex;gap:12px;align-items:center}
+.ph{width:56px;height:56px;flex:0 0 56px;border-radius:6px;background:var(--ph);border:1px dashed var(--ph-line);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
+.card h3{margin:0;font-size:16px}
+.card h3 button{border:0;background:none;padding:0;font:inherit;font-weight:700;cursor:pointer;color:var(--text);text-align:left}
+.card ul{list-style:none;margin:0;padding:0}
+.card li button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line-2);background:none;padding:7px 0;cursor:pointer;color:var(--text-2);text-align:left;font-size:13px}
+.card li button:hover{color:var(--brand)}
+
+.subchips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--ph-line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;color:var(--text-2);min-height:36px}
+.chip[aria-pressed="true"]{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-deep);font-weight:600}
+
+.listing{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.facets{flex:1 1 230px;max-width:270px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.facets .fh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.facets .fh h2{margin:0;font-size:15px}
+.facets .fh button{border:0;background:none;color:var(--brand);cursor:pointer;font-size:12px;padding:4px}
+fieldset{border:0;border-top:1px solid var(--line-2);margin:0;padding:10px 0}
+legend{font-size:13px;font-weight:700;color:var(--text-2);padding:10px 0 6px;float:left;width:100%}
+fieldset .opts{clear:both;display:flex;flex-direction:column;gap:2px}
+fieldset label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);padding:4px 0;cursor:pointer}
+fieldset label.dis{opacity:.45}
+fieldset input{width:16px;height:16px;accent-color:var(--brand)}
+fieldset .c{margin-left:auto;color:var(--muted);font-size:12px}
+.results{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.active{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.active button{border:1px solid var(--ph-line);background:var(--surface);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+select{height:36px;border:1px solid var(--ph-line);border-radius:6px;background:var(--surface);padding:0 8px}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{width:100%;min-width:860px;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--text-2);background:var(--surface-2);padding:11px 10px}
+td{padding:12px 10px;border-top:1px solid var(--line-2);vertical-align:top}
+td.art{display:flex;gap:10px}
+.nm{font-weight:600;font-size:14px;color:var(--text)}
+.meta{color:var(--muted);font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent);padding:1px 6px;border-radius:4px;margin-top:3px}
+.attrs{color:var(--text-2);line-height:1.6}
+.av div{white-space:nowrap}
+.av b.z{color:var(--muted);font-weight:500}
+.thumb{position:relative;width:56px;height:56px;flex:0 0 56px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px;cursor:zoom-in}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.thumb span{position:absolute;right:-6px;bottom:-6px;background:var(--brand);color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:1px 6px}
+.lb{position:fixed;inset:0;z-index:70;background:rgba(10,15,22,.82);display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.lb.on{display:flex}
+.lb .box{background:#fff;border-radius:10px;max-width:960px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.lb .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #DCE2EA;color:#0A0F16;font-weight:600;font-size:14px}
+.lb .hd .x{color:#0A0F16}
+.lb .main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;background:#fff}
+.lb .main img{max-width:100%;max-height:62vh;object-fit:contain}
+.lb .strip{display:flex;gap:8px;padding:10px 14px;overflow-x:auto;border-top:1px solid #DCE2EA}
+.lb .strip button{width:64px;height:64px;flex:0 0 64px;border:2px solid #DCE2EA;border-radius:6px;background:#fff;padding:2px;cursor:pointer}
+.lb .strip button[aria-current="true"]{border-color:#004990}
+.lb .strip img{width:100%;height:100%;object-fit:contain}
+.dimbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#dimq{height:48px;font-size:18px;font-weight:600;width:280px;max-width:100%;border:2px solid var(--brand);border-radius:8px;padding:0 14px;background:var(--surface);color:var(--text)}
+.seas{display:flex;gap:6px;flex-wrap:wrap}
+.price{text-align:right;white-space:nowrap}
+.price b{font-size:15px}
+.order{text-align:right;white-space:nowrap}
+.order input{width:58px;height:40px;border:1px solid var(--ph-line);border-radius:6px;padding:0 8px;background:var(--surface)}
+.btn{height:40px;padding:0 14px;background:var(--brand);color:#fff;border:0;border-radius:6px;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.note{font-size:12px;color:var(--muted);margin:0}
+.empty{padding:28px;text-align:center;color:var(--text-2)}
+.empty b{display:block;font-size:16px;margin-bottom:6px;color:var(--text)}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--surface);z-index:50;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);border-left:1px solid var(--line)}
+.open .scrim{display:block}
+.open .drawer{transform:none}
+.drawer header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.drawer h2{margin:0;font-size:18px}
+.x{border:0;background:none;font-size:22px;cursor:pointer;width:44px;height:44px;color:var(--text)}
+.lines{flex:1;overflow:auto;padding:8px 18px}
+.line{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line-2);align-items:center}
+.line .t{flex:1;min-width:0}
+.line input{width:56px;height:36px;border:1px solid var(--ph-line);border-radius:6px;padding:0 6px;background:var(--surface)}
+.line .rm{border:0;background:none;color:var(--muted);cursor:pointer;font-size:12px;padding:6px}
+.sum{padding:14px 18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.sum .r{display:flex;justify-content:space-between}
+.sum .tot{font-size:17px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#083A6B;color:#fff;padding:10px 16px;border-radius:8px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:720px){.tree,.facets{max-width:none}h1{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#" id="home" aria-label="T-KAT – početna"><img src="data:image/png;base64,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" alt="T-KAT"></a>
+    <form class="search" id="sform" role="search">
+      <label for="q" class="sr">Pretraži univerzalne artikle</label>
+      <input id="q" type="search" placeholder="Šifra, naziv ili svojstvo (npr. 5W-30, H7, 70Ah)" autocomplete="off">
+    </form>
+    <div class="toprow">
+      <button class="cartbtn" id="cartbtn" type="button">Košarica · <span id="cc">0</span></button>
+    </div>
+  </div>
+  <nav class="subnav" aria-label="Glavna navigacija">
+    <div class="wrap">
+      <a href="#" id="navuni" data-home aria-current="page">Univerzalni artikli</a>
+      <a href="#" id="navgume" data-sub="gume-os">Gume i felge</a>
+      <a href="#">Akcije</a>
+    </div>
+  </nav>
+</header>
+
+<div class="wrap layout">
+  <aside class="tree" aria-label="Kategorije">
+    <h2>Kategorije</h2>
+    <ul id="tree"></ul>
+  </aside>
+  <main class="content" id="main"></main>
+</div>
+
+<div id="cartroot">
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" aria-label="Košarica" id="drawer">
+    <header><h2>Košarica</h2><button class="x" id="closecart" aria-label="Zatvori košaricu">×</button></header>
+    <div class="lines" id="lines"></div>
+    <div class="sum" id="sum"></div>
+  </aside>
+</div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lbt"><div class="box"><div class="hd"><span id="lbt"></span><button class="x" id="lbx" aria-label="Zatvori">×</button></div><div class="main"><img id="lbimg" alt=""></div><div class="strip" id="lbs"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var VAT = 0.25;
+
+/* ---------- Taksonomija ---------- */
+var TREE = [];
+var IMGS = {};
+var GUME = [];
+I.forEach(function(x){if(x.real)return;x.avl=[[x.br,"moja poslovnica"],[x.hub,"hub · danas"],[x.cen,"centralno · sutra"]];x._av=[];if(x.br>0)x._av.push("U mojoj poslovnici");if(x.hub>0)x._av.push("Danas iz hub-a");if(x.cen>0)x._av.push("Sutra (centralno)");});
+
+var SUBNAME={},SUBCAT={};
+TREE.forEach(function(c){c.subs.forEach(function(s){SUBNAME[s[0]]=s[1];SUBCAT[s[0]]=c;});});
+function countSub(id){return I.filter(function(x){return x.sub===id;}).length;}
+
+/* ---------- Stanje ---------- */
+var S={view:"home",cat:null,sub:null,sel:{},sort:"pop",vat:false,lim:50,dim:"",q:"",open:{},cart:{}};
+try{var saved=JSON.parse(localStorage.getItem("tkat-proto")||"{}");if(saved.cart)S.cart=saved.cart;}catch(e){}
+function persist(){try{localStorage.setItem("tkat-proto",JSON.stringify({cart:S.cart,vat:S.vat}));}catch(e){}}
+
+/* ---------- Pomoćno ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function eur(v){return v.toLocaleString("hr-HR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
+function pr(net){return S.vat?net*(1+VAT):net;}
+function vals(x,f){var v=x[f.k];if(v==null)return[];if(!Array.isArray(v))v=[v];return f.b?v.map(f.b):v;}
+function bySku(s){for(var i=0;i<I.length;i++)if(I[i].sku===s)return I[i];return null;}
+var $=function(id){return document.getElementById(id);};
+var toastT;
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on");},1800);}
+
+/* ---------- Stablo ---------- */
+function renderTree(){
+  var h="";
+  TREE.forEach(function(c){
+    var ex=!!S.open[c.id];
+    h+='<li><button class="cat" data-cat="'+c.id+'" aria-expanded="'+ex+'"><span>'+esc(c.name)+'</span><span class="chev" aria-hidden="true">›</span></button>';
+    if(ex){h+='<ul class="subs">';c.subs.forEach(function(s){var n=countSub(s[0]);
+      h+='<li><button class="sub" data-sub="'+s[0]+'" aria-current="'+(S.sub===s[0])+'"><span>'+esc(s[1])+'</span><span class="n">'+(n||"")+'</span></button></li>';});h+="</ul>";}
+    h+="</li>";
+  });
+  $("tree").innerHTML=h;
+}
+
+/* ---------- Početna ---------- */
+var QUICK=[["gume-os","Zimske gume","Upišite dimenziju, npr. 205/55 R16"],["akum-ov","Akumulatori – osobna vozila","Stvarni podaci iz BC-a"],["ulja-mot","Motorna ulja – osobna vozila","Stvarni podaci iz BC-a (TecDoc atributi)"],["zar-glavna","Žarulje H7 / H4 / H1","Izvedba, snaga, pakiranje"],["bris-flat","Metlice brisača flat","Duljina i adapter"],["tek-antifriz","Antifriz","Norma, koncentrat ili gotov"],["kem-sprej","Tehnički sprejevi","Namjena i volumen"]];
+function renderHome(){
+  var h='<div><div class="crumb">Univerzalni artikli</div><h1>Univerzalni artikli</h1><p class="lead">Artikli koji se ne traže kroz stablo dijelova vozila. Odaberite kategoriju i suzite izbor po tehničkim svojstvima, brendu i dostupnosti.</p></div>';
+  h+='<section class="panel" aria-labelledby="qh"><h2 id="qh">Najtraženije</h2><div class="quick">';
+  QUICK.forEach(function(q){h+='<button data-sub="'+q[0]+'"><b>'+esc(q[1])+'</b><span>'+esc(q[2])+'</span></button>';});
+  h+='</div></section><section aria-label="Sve kategorije"><div class="cats">';
+  TREE.forEach(function(c){
+    var tot=c.subs.reduce(function(a,s){return a+countSub(s[0]);},0);
+    h+='<article class="card"><div class="head"><div class="ph" aria-hidden="true">foto</div><div><h3><button data-cat-open="'+c.id+'">'+esc(c.name)+'</button></h3><div class="meta">'+(tot?tot+" artikala u prototipu":"bez artikala u prototipu")+'</div></div></div><ul>';
+    c.subs.forEach(function(s){var n=countSub(s[0]);h+='<li><button data-sub="'+s[0]+'"><span>'+esc(s[1])+'</span><span class="meta">'+(n||"")+'</span></button></li>';});
+    h+="</ul></article>";
+  });
+  h+="</div></section>";
+  $("main").innerHTML=h;
+}
+
+/* ---------- Lista s filterima ---------- */
+function facetsFor(sub){
+  var base=(FACETS[sub]||[]).slice(),av=COMMON[1],br=COMMON[0],out=[av],placed=false;
+  base.forEach(function(f){out.push(f);if(f.k==="ah"||f.k==="r"){out.push(br);placed=true;}});
+  if(!placed)out.push(br);
+  return out;
+}
+function matches(x,fs,skip){
+  for(var i=0;i<fs.length;i++){var f=fs[i];if(f===skip)continue;var sel=S.sel[f.k];if(!sel||!sel.length)continue;
+    var v=vals(x,f);if(!sel.some(function(s){return v.indexOf(s)>-1;}))return false;}
+  return true;
+}
+function sortItems(a){
+  var s=S.sort;
+  return a.slice().sort(function(x,y){
+    if(s==="cijena")return x.net-y.net;
+    if(s==="cijena-d")return y.net-x.net;
+    if(s==="dost")return (y.br-x.br)||(y.hub-x.hub);
+    return (y.promo-x.promo)||(y.br+y.hub-x.br-x.hub);
+  });
+}
+function rowHtml(x,showCat){
+  var p=pr(x.net),alt=S.vat?eur(x.net)+" bez PDV-a":eur(x.net*(1+VAT))+" s PDV-om";
+  var priceCell=x.net>0?'<b>'+eur(p)+'</b><div class="meta">'+alt+'</div>':'<b>Na upit</b><div class="meta">nema cijene u BC-u</div>';
+  function av(n,l){return '<div><b class="'+(n?"":"z")+'">'+(n>99?"99+":n)+'</b> <span class="meta">'+l+'</span></div>';}
+  var pic=x.thumb?'<button class="thumb" data-gal="'+esc(x.sku)+'" aria-label="Slike: '+esc(x.name)+(x.imgs.length>1?' ('+x.imgs.length+')':'')+'"><img src="'+x.thumb+'" alt="">'+(x.imgs.length>1?'<span>'+x.imgs.length+'</span>':'')+'</button>':'<div class="ph" aria-hidden="true">bez slike</div>';
+  return '<tr><td class="art">'+pic+'<div><div class="nm">'+esc(x.name)+'</div><div class="meta">'+esc(x.brand)+' · šifra '+esc(x.sku)+(x.ean?' · EAN '+esc(x.ean):'')+(showCat?' · '+esc(SUBNAME[x.sub]):'')+'</div>'+(x.promo?'<span class="tag">AKCIJA</span>':'')+'</div></td>'+
+    '<td class="attrs">'+x.show.map(esc).join("<br>")+'</td>'+
+    '<td class="av">'+x.avl.map(function(a){return av(a[0],a[1]);}).join("")+'</td>'+
+    '<td class="price">'+priceCell+'</td>'+
+    '<td class="order"><label class="sr" for="q-'+x.sku+'">Količina za '+esc(x.name)+'</label><input id="q-'+x.sku+'" type="number" min="1" value="'+(x.sub==="gume-os"?4:1)+'" inputmode="numeric"> <button class="btn" data-add="'+x.sku+'">U košaricu</button></td></tr>';
+}
+function tableHtml(items,showCat){
+  return '<div class="tbl"><table><thead><tr><th scope="col">Artikl</th><th scope="col">Svojstva</th><th scope="col">Dostupnost</th><th scope="col" style="text-align:right">'+(S.vat?"Cijena s PDV-om":"Neto cijena")+'</th><th scope="col" style="text-align:right">Narudžba</th></tr></thead><tbody>'+items.map(function(x){return rowHtml(x,showCat);}).join("")+'</tbody></table></div>';
+}
+function renderSub(){
+  var sub=S.sub,cat=SUBCAT[sub],fs=facetsFor(sub);
+  var allSub=I.filter(function(x){return x.sub===sub;}),all=allSub;
+  var dq=sub==="gume-os"?(S.dim||"").replace(/\D/g,""):"";
+  if(dq)all=allSub.filter(function(x){return x.dk.indexOf(dq)===0;});
+  var shown=sortItems(all.filter(function(x){return matches(x,fs,null);}));
+  var h='<div><div class="crumb"><button data-home>Univerzalni artikli</button> › <button data-cat-open="'+cat.id+'">'+esc(cat.name)+'</button> › '+esc(SUBNAME[sub])+'</div><h1>'+esc(SUBNAME[sub])+'</h1></div>';
+  h+='<div class="subchips" aria-label="Ostale podkategorije">';
+  cat.subs.forEach(function(s){h+='<button class="chip" data-sub="'+s[0]+'" aria-pressed="'+(s[0]===sub)+'">'+esc(s[1])+'</button>';});
+  h+="</div>";
+  if(sub==="gume-os"){
+    var fd=dq.length===7?dq.slice(0,3)+"/"+dq.slice(3,5)+" R"+dq.slice(5):dq;
+    h+='<section class="panel dimbar" aria-label="Pretraga po dimenziji"><label for="dimq"><b>Dimenzija</b></label><input id="dimq" type="search" inputmode="numeric" placeholder="npr. 205/55 R16 ili 2055516" value="'+esc(S.dim||"")+'" autocomplete="off"><div class="seas" role="group" aria-label="Sezona">'+["Zimska","Ljetna","Cjelogodišnja"].map(function(z){var on=(S.sel.sez||[]).indexOf(z)>-1;return '<button class="chip" data-sez="'+z+'" aria-pressed="'+on+'">'+z+'</button>';}).join("")+'</div>'+(dq?'<span class="meta">'+all.length+' guma za '+esc(fd)+'</span>':'<span class="meta">Upišite dimenziju za brzi odabir</span>')+'</section>';
+  }
+  if(!allSub.length){
+    h+='<div class="panel empty"><b>U prototipu nema artikala za ovu podkategoriju.</b>Stvarni BC podaci: akumulatori za osobna vozila, motorna ulja i gume; ilustrativno: žarulje glavnih svjetala, flat metlice, antifriz, tehničke sprejeve, aku alate i kuglične ležajeve.</div>';
+    $("main").innerHTML=h;return;
+  }
+  h+='<div class="listing"><aside class="facets" aria-label="Filteri"><div class="fh"><h2>Filteri</h2><button data-clear>Očisti sve</button></div>';
+  fs.forEach(function(f){
+    var cnt={},base=all.filter(function(x){return matches(x,fs,f);});
+    all.forEach(function(x){vals(x,f).forEach(function(v){if(!(v in cnt))cnt[v]=0;});});
+    base.forEach(function(x){vals(x,f).forEach(function(v){cnt[v]++;});});
+    var keys=Object.keys(cnt).sort(function(a,b){function nv(s){return /^do /.test(s)?-1:/^više od/.test(s)?1e9:parseFloat(s);}var na=nv(a),nb=nv(b);return (!isNaN(na)&&!isNaN(nb))?na-nb:a.localeCompare(b,"hr");});
+    if(keys.length<2&&!(S.sel[f.k]||[]).length)return;
+    var vis=keys.filter(function(v){return cnt[v]>0||(S.sel[f.k]||[]).indexOf(v)>-1;});
+    if(!vis.length)return;
+    h+='<fieldset><legend>'+esc(f.l)+'</legend><div class="opts">';
+    vis.forEach(function(v,j){var on=(S.sel[f.k]||[]).indexOf(v)>-1,id="f-"+f.k+"-"+j;
+      h+='<label for="'+id+'" class="'+(cnt[v]||on?"":"dis")+'"><input type="checkbox" id="'+id+'" data-fk="'+f.k+'" data-fv="'+esc(v)+'"'+(on?" checked":"")+(cnt[v]||on?"":" disabled")+'><span>'+esc(v)+'</span><span class="c">'+cnt[v]+'</span></label>';});
+    h+="</div></fieldset>";
+  });
+  h+='</aside><section class="results" aria-label="Rezultati"><div class="bar"><div class="active"><strong>'+shown.length+' artikala</strong>';
+  Object.keys(S.sel).forEach(function(k){(S.sel[k]||[]).forEach(function(v){h+='<button data-unsel="'+k+'" data-v="'+esc(v)+'" aria-label="Ukloni filter '+esc(v)+'">'+esc(v)+' ✕</button>';});});
+  h+='</div><div><label for="sort" class="meta">Poredaj </label><select id="sort">'+
+    [["pop","Najprodavanije"],["cijena","Cijena rastuće"],["cijena-d","Cijena padajuće"],["dost","Dostupnost"]].map(function(o){return '<option value="'+o[0]+'"'+(S.sort===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select></div></div>';
+  h+=shown.length?tableHtml(shown.slice(0,S.lim),false)+(shown.length>S.lim?'<button class="btn" data-more style="align-self:center">Prikaži još (prikazano '+S.lim+' od '+shown.length+')</button>':''):'<div class="panel empty"><b>Nijedan artikl ne odgovara odabranim filterima.</b>Uklonite jedan od filtera iznad tablice ili kliknite Očisti sve.</div>';
+  h+='<p class="note">'+(sub==="gume-os"?'Stvarni podaci iz BC-a (kategorija 1950, izvoz 12. 11. 2026): 4.573 gume sa zalihom u Tokić poslovnicama ili kod Bartoga. Dimenzija, indeksi i oznake strojno su izvučeni iz opisa artikla. Za većinu guma u BC-u nema maloprodajne cijene pa se prikazuju kao „Na upit“. Filter označen „interno“ kupac ne bi vidio.':sub==="akum-ov"?'Stvarni podaci iz BC-a (kategorija 1880, izvoz 11. 11. 2026). Prikazani su samo artikli s raspoloživom zalihom. Slike iz repozitorija Tokić Product Images (6 artikala). Svojstva su strojno izvučena iz opisa artikla jer u izvozu nema strukturiranih atributa. Cijena je maloprodajna cijena iz BC-a; neto = MPC / 1,25, nije B2B cijena kupca. Filteri označeni „interno“ ne bi bili vidljivi kupcu.':'Nazivi, svojstva, zalihe i cijene su ilustrativni podaci prototipa.')+'</p></section></div>';
+  $("main").innerHTML=h;
+}
+function renderSearch(){
+  var q=S.q.toLowerCase().trim(),terms=q.split(/\s+/);
+  var res=I.filter(function(x){var hay=(x.name+" "+x.sku+" "+x.brand+" "+x.show.join(" ")+" "+SUBNAME[x.sub]).toLowerCase();
+    return terms.every(function(t){return hay.indexOf(t)>-1;});});
+  var h='<div><div class="crumb"><button data-home>Univerzalni artikli</button> › Pretraga</div><h1>Rezultati za „'+esc(S.q)+'“</h1><p class="lead">'+res.length+' artikala u univerzalnom asortimanu.</p></div>';
+  h+=res.length?tableHtml(sortItems(res).slice(0,S.lim),true)+(res.length>S.lim?'<button class="btn" data-more style="align-self:center">Prikaži još (prikazano '+S.lim+' od '+res.length+')</button>':''):'<div class="panel empty"><b>Nema rezultata.</b>Provjerite šifru ili pokušajte sa svojstvom, npr. „5W-30“, „H7“ ili „70 Ah“.</div>';
+  $("main").innerHTML=h;
+}
+function render(){
+  renderTree();
+  if(S.view==="sub")renderSub();else if(S.view==="search")renderSearch();else renderHome();
+  document.querySelectorAll(".seg button").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.vat==="1")===S.vat));});
+  var gm=S.view==="sub"&&S.sub==="gume-os";$("navgume").setAttribute("aria-current",gm?"page":"false");$("navuni").setAttribute("aria-current",gm?"false":"page");
+  renderCart();
+}
+function go(view,sub){S.view=view;if(sub){S.sub=sub;S.lim=50;S.sel=sub==="akum-ov"?{status:["Vidljiv u katalogu"],vrsta:["Startni akumulator"]}:sub==="gume-os"?{sez:["Zimska"]}:{};S.open[SUBCAT[sub].id]=true;}window.scrollTo(0,0);render();}
+
+/* ---------- Košarica ---------- */
+function renderCart(){
+  var skus=Object.keys(S.cart),n=0,net=0,h="";
+  skus.forEach(function(s){var x=bySku(s);if(!x){delete S.cart[s];return;}var q=S.cart[s];n+=q;net+=x.net*q;
+    h+='<div class="line"><div class="t"><div class="nm" style="font-size:13px">'+esc(x.name)+'</div><div class="meta">'+esc(x.sku)+' · '+eur(pr(x.net))+' / kom</div></div><label class="sr" for="cq-'+s+'">Količina</label><input id="cq-'+s+'" type="number" min="1" value="'+q+'" data-cq="'+s+'"><button class="rm" data-rm="'+s+'">Ukloni</button></div>';});
+  $("cc").textContent=n;
+  $("lines").innerHTML=h||'<div class="empty"><b>Košarica je prazna.</b>Dodajte artikle iz kategorija ili pretrage.</div>';
+  $("sum").innerHTML='<div class="r"><span>Neto</span><span>'+eur(net)+'</span></div><div class="r"><span>PDV 25 %</span><span>'+eur(net*VAT)+'</span></div><div class="r tot"><span>Ukupno</span><span>'+eur(net*(1+VAT))+'</span></div><button class="btn" style="height:48px;margin-top:8px" id="send"'+(n?"":" disabled")+'>Pošalji narudžbu</button>';
+}
+var galItem=null,lastGal=null;
+function showGal(i){var x=galItem;$("lbimg").src=x.imgs[i];$("lbimg").alt=x.name+" – slika "+(i+1);
+  document.querySelectorAll("#lbs button").forEach(function(b,j){b.setAttribute("aria-current",String(j===i));});}
+function openGal(sku,i){galItem=bySku(sku);if(!galItem)return;$("lbt").textContent=galItem.name;
+  $("lbs").innerHTML=galItem.imgs.length>1?galItem.imgs.map(function(s,j){return '<button data-gi="'+j+'" aria-label="Slika '+(j+1)+'"><img src="'+s+'" alt=""></button>';}).join(""):"";
+  $("lbs").style.display=galItem.imgs.length>1?"flex":"none";showGal(i);$("lb").classList.add("on");$("lbx").focus();}
+function closeGal(){$("lb").classList.remove("on");if(lastGal)lastGal.focus();}
+function openCart(o){document.getElementById("cartroot").classList.toggle("open",o);if(o)$("closecart").focus();}
+
+/* ---------- Događaji ---------- */
+document.addEventListener("click",function(e){
+  var t=e.target.closest("button,a");if(!t)return;
+  if(t.tagName==="A"&&t.getAttribute("href")==="#")e.preventDefault();
+  if(t.hasAttribute("data-more")){S.lim+=50;render();return;}
+  if(t.dataset.sez){var z=t.dataset.sez;S.sel.sez=(S.sel.sez||[]).length===1&&S.sel.sez[0]===z?[]:[z];S.lim=50;render();return;}
+  if(t.id==="home"||t.hasAttribute("data-home")){e.preventDefault();S.q="";$("q").value="";go("home");return;}
+  if(t.dataset.cat){S.open[t.dataset.cat]=!S.open[t.dataset.cat];renderTree();return;}
+  if(t.dataset.catOpen){var c=TREE.filter(function(c){return c.id===t.dataset.catOpen;})[0];var first=c.subs.filter(function(s){return countSub(s[0]);})[0]||c.subs[0];go("sub",first[0]);return;}
+  if(t.dataset.sub){go("sub",t.dataset.sub);return;}
+  if(t.hasAttribute("data-clear")){S.sel={};S.dim="";S.lim=50;render();return;}
+  if(t.dataset.unsel){var k=t.dataset.unsel;S.sel[k]=(S.sel[k]||[]).filter(function(v){return v!==t.dataset.v;});render();return;}
+  if(t.dataset.vat!=null){S.vat=t.dataset.vat==="1";persist();render();return;}
+  if(t.dataset.add){var inp=$("q-"+t.dataset.add),q=Math.max(1,parseInt(inp&&inp.value,10)||1);S.cart[t.dataset.add]=(S.cart[t.dataset.add]||0)+q;persist();renderCart();toast("Dodano u košaricu: "+q+" kom");return;}
+  if(t.dataset.rm){delete S.cart[t.dataset.rm];persist();renderCart();return;}
+  if(t.dataset.gal){openGal(t.dataset.gal,0);lastGal=t;return;}
+  if(t.dataset.gi!=null){showGal(+t.dataset.gi);return;}
+  if(t.id==="lbx"){closeGal();return;}
+  if(t.id==="cartbtn"){openCart(true);return;}
+  if(t.id==="closecart"){openCart(false);return;}
+  if(t.id==="send"){S.cart={};persist();renderCart();openCart(false);toast("Prototip: narudžba nije poslana u BC");return;}
+});
+$("lb").addEventListener("click",function(e){if(e.target.id==="lb")closeGal();});
+$("scrim").addEventListener("click",function(){openCart(false);});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("lb").classList.contains("on")){closeGal();return;}if(e.key==="Escape"&&document.getElementById("cartroot").classList.contains("open"))openCart(false);});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.dataset.fk){var k=t.dataset.fk,v=t.dataset.fv,a=S.sel[k]||[];S.sel[k]=t.checked?a.concat([v]):a.filter(function(x){return x!==v;});S.lim=50;render();var el=document.querySelector('[data-fk="'+k+'"][data-fv="'+CSS.escape(v)+'"]');if(el)el.focus();return;}
+  if(t.id==="sort"){S.sort=t.value;render();$("sort").focus();return;}
+  if(t.dataset.cq){S.cart[t.dataset.cq]=Math.max(1,parseInt(t.value,10)||1);persist();renderCart();}
+});
+var st,dt;
+document.addEventListener("input",function(e){if(e.target.id!=="dimq")return;clearTimeout(dt);var v=e.target.value;dt=setTimeout(function(){S.dim=v;S.lim=50;render();var el=$("dimq");if(el){el.focus();el.setSelectionRange(v.length,v.length);}},180);});
+var st;
+$("q").addEventListener("input",function(){clearTimeout(st);var v=this.value;st=setTimeout(function(){S.q=v;if(v.trim().length>=2)go("search");else if(S.view==="search")go("home");},200);});
+$("sform").addEventListener("submit",function(e){e.preventDefault();S.q=$("q").value;if(S.q.trim())go("search");});
+
+render();
+})();
+</script>
+</body>
+</html>

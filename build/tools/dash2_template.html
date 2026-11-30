@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atributi univerzalnih artikala</title>
+<style>
+:root{--bg:#F3F5F8;--panel:#fff;--fg:#0A0F16;--muted:#55657A;--line:#DCE2EA;--brand:#004990;
+--bc:#8C9BAD;--tcd:#004990;--add:#E3962B;--all:#2E8B57;--bad:#D23B3B;color-scheme:light}
+@media (prefers-color-scheme: dark){:root{--bg:#0A0F16;--panel:#0D1724;--fg:#EDF1F6;--muted:#93A3B8;--line:#1E2D40;--brand:#3B8FE0;
+--bc:#5E6E82;--tcd:#3B8FE0;--add:#F2B66B;--all:#5CC48A;--bad:#FF6B6B;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 Arial,Helvetica,sans-serif}
+.page{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:32px 0 6px}
+.lead,.note{color:var(--muted);margin:0 0 16px;max-width:75ch}.note{font-size:12.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card .l{font-size:12.5px;color:var(--muted)}.card .n{font-size:28px;margin-top:4px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);margin:6px 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.row{display:grid;grid-template-columns:minmax(120px,240px) 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .nm{font-size:13px}.row .nm small{display:block;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:3px}
+.bar{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar span.t{flex:1;height:9px;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:2px;position:relative;overflow:hidden}
+.bar span.t b{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.bar em{width:44px;text-align:right;font-style:normal}
+select{height:36px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--fg);padding:0 8px;max-width:100%;margin-bottom:12px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:560px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.lo{color:var(--bad);font-weight:600}
+.bar .bl{width:62px;flex:0 0 62px;font-size:11.5px;color:var(--muted)}
+.legend.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin:0}
+.gbtn{all:unset;cursor:pointer;color:var(--brand);font-weight:600;font-size:14px}.gbtn:hover{text-decoration:underline}.gbtn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.back{display:inline-block;margin:0 0 12px;color:var(--brand);text-decoration:none;font-size:14px}.back:hover{text-decoration:underline}
+#gv h3{font-size:15px;margin:22px 0 6px}
+@media (max-width:560px){.card{padding:10px 12px}.card .n{font-size:22px}.row{grid-template-columns:1fr}h1{font-size:22px}}
+.zm{display:inline-flex;border:1px solid var(--line);border-radius:22px;padding:3px;margin:0 0 14px;background:var(--surface,#fff);flex-wrap:wrap}.zm button{border:0;background:none;padding:8px 16px;border-radius:18px;font:inherit;font-weight:600;cursor:pointer;color:inherit}.zm button[aria-pressed=true]{background:var(--brand,#004990);color:#fff}
+</style></head><body><div class="page">
+<div id="ov">
+<h1>Atributi univerzalnih artikala</h1>
+<div class="zm" role="group" aria-label="Artikli"><button type="button" data-zm="sa">Sa zalihom</button><button type="button" data-zm="bez">Bez zalihe</button><button type="button" data-zm="sve">Svi artikli</button></div>
+<p class="lead">Koliko artikala ima atribute za filtere u Business Centralu (BC), u TecDoc kriterijima iz TCD baze i u Tokić dodatnim atributima. Osnova su neblokirani artikli iz kategorija univerzalnog asortimana, uključujući gume i felge; artikli bez zalihe samo ako su vidljivi na TKAT-u. Gumbom gore birate artikle sa zalihom, bez zalihe ili sve. Stanje: 30. 11. 2026.</p>
+<div class="cards" id="cards"></div>
+
+<h2>Po grupama</h2>
+<p class="note">Kliknite grupu za analizu po kategorijama i filterima.</p>
+<div class="legend sticky"><span><i style="background:var(--bc)"></i>BC atributi</span><span><i style="background:var(--tcd)"></i>TecDoc (TCD)</span><span><i style="background:var(--add)"></i>Dodatni atributi</span><span><i style="background:var(--all)"></i>Barem jedan izvor</span></div>
+<div class="panel" id="groups"></div>
+<p class="note">Postotak artikala koji imaju barem jednu popunjenu vrijednost atributa u tom izvoru (bez polja „Opis”). BC broji samo popunjene vrijednosti, ne i prazna polja predloška. Tokić dodatni atributi u TCD bazi (Additional_Attributes) praktički su kopija BC atributa, pa su njihovi stupci gotovo jednaki BC-u.</p>
+
+<h2>Po kategoriji</h2>
+<select id="grp" aria-label="Grupa"></select>
+<div class="panel" id="cats"></div>
+
+<h2>Filteri u odabranoj kategoriji</h2>
+<p class="note">Atributi koje prototip koristi kao filtere (odabrani automatski prema popunjenosti). Za svaki: udio artikala s vrijednošću po izvoru. „Prijedlog CM” su vrijednosti iz CM/MDM tablica za provjeru (akumulatori, metlice, ulja) koje popunjavaju samo prazna mjesta i još nisu potvrđene. Crveno = ispod 50 % u spojenim podacima.</p>
+<select id="cat" aria-label="Kategorija"></select>
+<div class="tw"><table><thead><tr><th>Filter</th><th class="n">BC</th><th class="n">TecDoc</th><th class="n">Dodatni</th><th class="n">Prijedlog CM</th><th class="n">Spojeno</th></tr></thead><tbody id="ftab"></tbody></table></div>
+
+</div>
+<div id="gv" hidden></div>
+<div id="ov2">
+<h2 id="nalh">Nalazi</h2>
+<div class="panel"><ul id="nalazi" style="margin:0;padding-left:18px"></ul></div>
+</div>
+<p class="note">Izvori: BC failover (artikli, kategorije, zaliha, atributi TQBC), TCD dataimport (210_Article_Criteria, Additional_Attributes, ArticleList). Za gume i felge izvori su BC atributi, TecDoc kriteriji i Tokić dodatni atributi; filteri su oni iz prototipa. Lanci za snijeg i AdBlue ovdje se broje u svojim BC kategorijama (1580 i 1350).</p>
+</div>
+<script>
+var ALLD=/*DATA*/null,ZM="sa";try{ZM=sessionStorage.getItem("zm")||"sa";}catch(e){}if(!ALLD[ZM])ZM="sa";var DATA=ALLD[ZM];
+var ZL={sa:"sa zalihom",bez:"bez zalihe",sve:"(svi)"};
+function $(id){return document.getElementById(id);}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function bars(o){var w=el("div","bars");[["bc","BC"],["tcd","TecDoc"],["add","Dodatni"],["any","Ukupno"]].forEach(function(p){var k=p[0],v=o[k]==null?o.all:o[k];
+  var r=el("div","bar");var t=el("span","t");var b=el("b");b.style.width=v+"%";b.style.background="var(--"+(k==="any"?"all":k)+")";t.appendChild(b);
+  r.title=p[1]+": "+v+" %";r.appendChild(el("span","bl",p[1]));r.appendChild(t);r.appendChild(el("em",null,String(v).replace(".",",")+" %"));w.appendChild(r);});return w;}
+function drawOv(){$("cards").replaceChildren();$("groups").replaceChildren();$("grp").replaceChildren();
+document.querySelectorAll("[data-zm]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.zm===ZM?"true":"false");});
+var T=DATA.tot;
+[[ZM==="sve"?"Artikala ukupno":"Artikala "+ZL[ZM],T.n.toLocaleString("hr-HR")],["S barem jednim atributom",String(T.any).replace(".",",")+" %"],["Atributi u BC-u",String(T.bc).replace(".",",")+" %"],["Kriteriji u TecDocu",String(T.tcd).replace(".",",")+" %"],["Kategorija bez ijednog filtera",T.facetless]].forEach(function(c){var d=el("div","card");d.appendChild(el("div","l",c[0]));d.appendChild(el("div","n",c[1]));$("cards").appendChild(d);});
+DATA.groups.forEach(function(g){var r=el("div","row");var n=el("div","nm");var gb=el("button","gbtn",g.grp);gb.type="button";gb.onclick=function(){location.hash="g="+encodeURIComponent(g.grp);};n.appendChild(gb);n.appendChild(el("small",null,g.n.toLocaleString("hr-HR")+" artikala · TecDoc veza "+String(g.linked).replace(".",",")+" %"));r.appendChild(n);r.appendChild(bars(g));$("groups").appendChild(r);});
+DATA.groups.forEach(function(g){$("grp").appendChild(new Option(g.grp,g.grp));});
+function drawCats(){var g=$("grp").value;$("cats").replaceChildren();$("cat").replaceChildren();
+  DATA.cats.filter(function(c){return c.grp===g;}).forEach(function(c){var r=el("div","row");var n=el("div","nm",c.kat+" "+c.name);n.appendChild(el("small",null,c.n+" artikala · TecDoc veza "+String(c.linked).replace(".",",")+" %"));r.appendChild(n);r.appendChild(bars(c));$("cats").appendChild(r);$("cat").appendChild(new Option(c.kat+" "+c.name,c.kat));});drawF();}
+function drawF(){var c=DATA.cats.filter(function(x){return x.kat===$("cat").value;})[0];var tb=$("ftab");tb.replaceChildren();
+  if(!c||!c.facets.length){var tr=el("tr");var td=el("td",null,"Nijedan atribut nije dovoljno popunjen da bi bio filter.");td.colSpan=6;tr.appendChild(td);tb.appendChild(tr);return;}
+  c.facets.forEach(function(f){var tr=el("tr");tr.appendChild(el("td",null,f.l+" ("+f.k+")"));["bc","tcd","add","cm","all"].forEach(function(k){var td=el("td","n"+(k==="all"&&f[k]<50?" lo":""),String(f[k]).replace(".",",")+" %");tr.appendChild(td);});tb.appendChild(tr);});}
+$("grp").onchange=drawCats;$("cat").onchange=drawF;drawCats();}
+drawOv();
+document.addEventListener("click",function(e){var b=e.target.closest("[data-zm]");if(!b)return;ZM=b.dataset.zm;DATA=ALLD[ZM];try{sessionStorage.setItem("zm",ZM);}catch(x){}drawOv();route();drawNal();});
+function ftable(c){var w=el("div","tw");var t=el("table");t.innerHTML='<thead><tr><th>Filter</th><th class="n">BC</th><th class="n">TecDoc</th><th class="n">Dodatni</th><th class="n">Prijedlog CM</th><th class="n">Spojeno</th></tr></thead>';var tb=el("tbody");
+  if(!c.facets.length){var tr=el("tr");var td=el("td",null,"Nijedan atribut nije dovoljno popunjen da bi bio filter.");td.colSpan=6;tr.appendChild(td);tb.appendChild(tr);}
+  c.facets.forEach(function(f){var tr=el("tr");tr.appendChild(el("td",null,f.l));["bc","tcd","add","cm","all"].forEach(function(k){tr.appendChild(el("td","n"+(k==="all"&&f[k]<50?" lo":""),String(f[k]).replace(".",",")+" %"));});tb.appendChild(tr);});
+  t.appendChild(tb);w.appendChild(t);return w;}
+function route(){var m=/^#g=(.+)$/.exec(location.hash),g=m&&decodeURIComponent(m[1]),G=g&&DATA.groups.filter(function(x){return x.grp===g;})[0];
+  $("ov").hidden=!!G;$("ov2").hidden=!!G;var v=$("gv");v.hidden=!G;v.replaceChildren();if(!G){return;}
+  var back=el("a","back","← Sve grupe");back.href="#";v.appendChild(back);var zz=document.querySelector(".zm").cloneNode(true);v.appendChild(zz);v.appendChild(el("h1",null,G.grp));
+  v.appendChild(el("p","lead",G.n.toLocaleString("hr-HR")+" artikala "+ZL[ZM]+" · TecDoc veza "+String(G.linked).replace(".",",")+" %. Za svaku kategoriju: popunjenost po izvoru, pa filteri koje prototip koristi."));
+  var lg=document.querySelector(".legend").cloneNode(true);v.appendChild(lg);
+  var cats=DATA.cats.filter(function(c){return c.grp===G.grp;});var pnl=el("div","panel");
+  cats.forEach(function(c){var r=el("div","row");var n=el("div","nm",c.kat+" "+c.name);n.appendChild(el("small",null,c.n+" artikala · TecDoc veza "+String(c.linked).replace(".",",")+" %"));r.appendChild(n);r.appendChild(bars(c));pnl.appendChild(r);});
+  v.appendChild(el("h2",null,"Po kategorijama"));v.appendChild(pnl);
+  v.appendChild(el("h2",null,"Filteri po kategoriji"));v.appendChild(el("p","note","Udio artikala s vrijednošću po izvoru. Crveno = ispod 50 % u spojenim podacima."));
+  cats.forEach(function(c){v.appendChild(el("h3",null,c.kat+" "+c.name+" · "+c.n+" artikala"));v.appendChild(ftable(c));});
+  window.scrollTo(0,0);}
+window.addEventListener("hashchange",route);route();
+var NAL={sa:[
+ "Od 25.150 artikala sa zalihom 68 % ima barem jedan atribut. BC pokriva 48 %, TecDoc 42 %, a spojeno daje najviše.",
+ "Gume za osobna, SUV i kombi vozila imaju dimenzije, indekse i EU oznaku za 94–98 % artikala (BC i TecDoc). M+S i 3PMSF popunjeni su za oko polovicu – za zimske gume to je očekivano, ljetne ih nemaju.",
+ "Kamionske i autobusne gume (kategorija 1990) imaju dimenziju samo za 52 % artikala, i to gotovo isključivo iz TecDoca – u BC-u atribute ima 5 %. Pozicija osovine poznata je za 47 %.",
+ "Agro i industrijske gume imaju dimenzije samo iz BC-a (74 % odnosno 40 %); TecDoc veza za njih ne postoji.",
+ "Zračnice, štitnici i ostale gume (2010) gotovo nemaju atributa (2 %). Felge za osobna vozila imaju PCD, ET, širinu i promjer za 88 %.",
+ "Žarulje su nova grupa (831 artikl): vrsta lampe (H7, H4, W5W…), napon, snaga i podnožak popunjeni su za 71–80 % artikala, većinom iz TecDoca.",
+ "Kabeli, releji, osigurači i sirene imaju atribute gotovo isključivo iz TecDoca (63–77 % artikala), u BC-u ispod 5 %.",
+ "Akumulatori za osobna vozila imaju kapacitet i dimenzije za gotovo sve artikle, ali je tehnologija (AGM/EFB) popunjena za samo 20 % – filter po tehnologiji još nije pouzdan.",
+ "Isti pojam je i dalje u dva atributa: polaritet (77 tekst / 4364 popis), podne letvice (5 / 4363), vrsta pola (899 / 4365), viskoznost (1054 / 2467). Prototip uzima atribut tipa popis kad postoji.",
+ "Kod ulja atribut „Ulje” miješa šifre iz popisa (npr. „Sintetičko ulje”) i slobodan tekst („SINTETSKA”, „POLUSINTETSKA”) – filter prikazuje obje vrijednosti.",
+ "Industrija i ležajevi: BC atributi za 84 % artikala (dimenzije d × D × B), TecDoc veza gotovo ne postoji (6 %).",
+ "Nepotvrđeni prijedlozi iz CM/MDM tablica dodaju vrijednosti za oko 970 artikala (ulja, metlice, akumulatori). Kad CM potvrdi tablice, potvrđene vrijednosti imaju prednost.",
+ "21 kategorija nema nijedan atribut dovoljno popunjen za filter: servisna oprema, zaštitna oprema, dio dodatne opreme i potrošnog materijala (npr. materijal za čišćenje, interijer, ozvučenje). Tu treba unos atributa (CM) ili novi izvor podataka.",
+ "Kodirane vrijednosti TecDoc kriterija (npr. izvedba gume, pozicija osovine, vrsta lampe) prevode se nazivima iz BC tablice Attribute Value-TQBC."
+],bez:[
+ "Od 41.280 artikala bez zalihe (samo oni vidljivi na TKAT-u) 77 % ima barem jedan atribut: BC 66 %, TecDoc 56 %. Prosjek je bolji nego kod artikala sa zalihom samo zato što su 71 % njih (29.258) gume, a gume su dobro popunjene.",
+ "Gume za osobna, SUV, kombi vozila i motocikle bez zalihe imaju dimenzije i indekse za 88–99 % artikala. Felge bez zalihe (2.883) imaju PCD, ET i širinu samo za 45 %, a felge sa zalihom za 88 %.",
+ "Kamionske i autobusne gume (1990) imaju dimenziju za 55 %, gotovo samo iz TecDoca (BC 1 %). Agro (2080) i industrijske gume (2070) imaju BC atribute za gotovo sve artikle, ali je dimenzija popunjena za samo 34 % odnosno 43 %. Zračnice i ostalo (2010, 316 artikala) nemaju atributa.",
+ "Izvan guma popunjenost je slabija nego kod artikala sa zalihom: ulja 39 % (sa zalihom 97 %), metlice brisača 56 % (87 %), žarulje 60 % (82 %), kemija 22 % (43 %). BC atributi i CM prijedlozi uglavnom su unošeni za artikle sa zalihom, pa artikli bez zalihe imaju samo ono što dolazi iz TecDoca.",
+ "Industrija i ležajevi bez zalihe (607): BC atributi za 52 % artikala, sa zalihom 84 %.",
+ "Kabeli (590), releji (600) i dijelovi za prikolice (1630) dobro su pokriveni TecDocom (68–83 %), ali su sami filteri (broj polova, napon, dužina) popunjeni za 18–57 %.",
+ "Interijer – dodatna oprema ima 2.038 artikala bez zalihe; atribut ima 19 %, a nijedan nije dovoljno popunjen za filter. To je najveći blok bez podataka. Slijede specijalni alati (962 artikla, 41 %) i ostala oprema i pribor (387, 20 %).",
+ "22 kategorije nemaju nijedan filter za artikle bez zalihe: gotovo sva servisna oprema (dizalice, vulkanizerska, dijagnostika, klima, kompresori), električni i aku alati, interijer, moto i obvezna dodatna oprema.",
+ "Mnogi artikli bez zalihe imaju TecDoc vezu, ali bez kriterija: dizalice 72 % povezano, a kriterije ima 13 %; radionička oprema 60 % i 13 %; ostala oprema i pribor 61 % i 19 %. U TecDocu za njih postoji samo veza, bez atributa.",
+ "Ako se artikli bez zalihe budu prikazivali kupcima, najviše se dobiva unosom atributa za felge (2.883), interijer (2.038), specijalne alate (962) i ulja (891). Za ulja već postoje CM tablice za artikle sa zalihom, pa ih je najlakše proširiti."
+]};
+function drawNal(){var m=ZM==="bez"?"bez":"sa";$("nalh").textContent="Nalazi ("+(m==="bez"?"artikli bez zalihe":"artikli sa zalihom")+")";$("nalazi").replaceChildren();NAL[m].forEach(function(t){$("nalazi").appendChild(el("li",null,t));});}
+drawNal();
+</script></body></html>
