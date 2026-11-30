@@ -2,14 +2,14 @@
 /*
  * UNI KAT ERP gateway
  *
- * Sits between the UNI KAT web page (browser) and the Business Central TMConnect ERP V2.14
- * web service. The browser builds a GetErpInformationRequest exactly as TKAT does, without a
- * password. This service:
- *   1. checks that the user is logged in (session cookie; the customer number is known only server-side),
- *   2. (soap mode only) puts the user's credentials into <Credentials>,
- *   3. answers it from BC – TMC_MODE=bcapi (default): calls the BC TKAT API (OData actions
- *      TKATApiMgmt_GetItemsPrice / TKATApiMgmt_GetItemsStock, the same ones TKAT's ERP side uses) and
- *      builds a TMConnect GetErpInformationReply; TMC_MODE=soap: forwards to a TMConnect SOAP endpoint,
+ * Sits between the UNI KAT web page (browser) and Tokić's TMConnect V2 service – the same service
+ * Topmotive/TKAT calls, which holds the TKAT price/stock logic and talks to BC. This service:
+ *   1. logs the customer in with their TKAT username and password; TMConnect itself checks them,
+ *   2. keeps the password only in server memory for the session (never in the browser, cookies or logs),
+ *   3. TMC_MODE=tmconnect (default when TMC_URL is set): takes only the item numbers from the browser's
+ *      request, builds a clean GetErpInformationRequest with the session's credentials, calls TMConnect V2
+ *      (SOAP 1.1, basicHttpsBinding) and returns its GetErpInformationReply with credentials removed;
+ *      TMC_MODE=bcapi: answers from the BC TKAT OData API instead (internal fallback, dev login only),
  *   4. returns the GetErpInformationReply XML to the browser.
  *
  * Only GetErpInformation is exposed. SendOrder is deliberately not exposed: "U košaricu" hands the
@@ -27,17 +27,21 @@ const cfg = {
   port: +(process.env.PORT || 8080),
   host: process.env.HOST || '127.0.0.1',                     // behind a reverse proxy keep 127.0.0.1
   allowedOrigin: process.env.ALLOWED_ORIGIN || 'https://josip-kelava.github.io',
-  bcUrl: process.env.BC_TMCONNECT_URL || '',                 // e.g. https://<tmconnect-host>/TMConnectV2.svc
-  mode: (process.env.TMC_MODE || 'bcapi').toLowerCase(),     // 'bcapi' (BC TKAT OData API), 'soap' (TMConnect WSDL) or 'xml'
+  tmcUrl: process.env.TMC_URL || process.env.BC_TMCONNECT_URL || '',  // TMConnect V2 endpoint (…/TMConnectV2.svc) – server config only
+  mode: (process.env.TMC_MODE || ((process.env.TMC_URL || process.env.BC_TMCONNECT_URL) ? 'tmconnect' : 'bcapi')).toLowerCase().replace(/^soap$/, 'tmconnect'),
   bcBase: process.env.BC_BASE_URL || '',                     // e.g. https://<bc-server>:<port>/<instance>
   bcCompany: process.env.BC_COMPANY || '',                   // company name in BC (test and production differ)
   bcUser: process.env.BC_USER || '',                         // BC web service user – from a secret store, never in the repo
   bcPassword: process.env.BC_PASSWORD || '',
   devLogin: process.env.ALLOW_DEV_LOGIN === '1',             // internal testing only: login with K-code, no password
-  soapNs: process.env.TMC_SOAP_NS || 'http://tempuri.org/',  // target namespace from TMConnect_V2.14.wsdl
-  soapAction: process.env.TMC_SOAP_ACTION || '',             // e.g. http://tempuri.org/ITMConnect/GetErpInformation
-  soapParam: process.env.TMC_SOAP_PARAM || 'request',        // name of the operation's parameter in the WSDL
-  bcAuthHeader: process.env.BC_AUTH_HEADER || '',            // optional service-level auth header for BC, e.g. "Basic ..."
+  soapNs: process.env.TMC_SOAP_NS || 'http://topmotive.eu/TMConnect',          // WSDL targetNamespace
+  soapAction: process.env.TMC_SOAP_ACTION || 'http://topmotive.eu/TMConnect/ITMConnectContract/GetErpInformation',
+  tmcAdditionalIds: process.env.TMC_ADDITIONAL_IDS || '2=23',  // AdditionalIds as TKAT sends them (key=value,…)
+  tmcContextId: process.env.TMC_CONTEXT_ID || '1',
+  probeSku: process.env.TMC_PROBE_SKU || '186907',           // item used to check a login against TMConnect
+  tmcAuthHeader: process.env.TMC_AUTH_HEADER || '',          // optional transport-level auth for the TMConnect endpoint
+  loginFails: +(process.env.LOGIN_FAILS_PER_15MIN || 10),
+  trustProxy: process.env.TRUST_PROXY === '1',               // set only when behind IIS/nginx that sets X-Forwarded-For    // failed logins allowed per IP and per username
   sessionHours: +(process.env.SESSION_HOURS || 8),
   maxBody: 1024 * 1024,
   maxItems: +(process.env.MAX_ITEMS || 100),
@@ -46,10 +50,12 @@ const cfg = {
 };
 if (cfg.bcBase && /^http:\/\//i.test(cfg.bcBase) && !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(cfg.bcBase))
   console.warn('WARNING: BC_BASE_URL uses http:// – the BC service password is sent unencrypted. Use https:// or a closed internal network.');
+if (cfg.tmcUrl && !/^https:\/\//i.test(cfg.tmcUrl) && !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(cfg.tmcUrl))
+  console.warn('WARNING: TMC_URL is not https:// – customer passwords would be sent unencrypted.');
 if (cfg.devLogin) console.warn('WARNING: ALLOW_DEV_LOGIN=1 – anyone who can reach this service can log in with any customer number. Internal testing only.');
 
-const sessions = new Map(); // sid -> { customerId, username, password, exp, homeLocations }
-setInterval(() => { const now = Date.now(); for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k); for (const [k, v] of hits) if (v.t < now - 60e3) hits.delete(k); }, 60e3).unref();
+const sessions = new Map(); // sid -> { customerId, username, password, exp, homeLocations } – memory only, never persisted or logged
+setInterval(() => { const now = Date.now(); for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k); for (const [k, v] of hits) if (v.t < now - 60e3) hits.delete(k); for (const [k, v] of loginFails) if (v.t < now - 15 * 60e3) loginFails.delete(k); }, 60e3).unref();
 const hits = new Map(); // key -> { t, n }  (simple fixed-window rate limit)
 function limited(key) {
   const now = Date.now(), h = hits.get(key);
@@ -98,30 +104,82 @@ function errorReply(msg) {
     '<StatusId>-1</StatusId><ErrorMessage>' + xe(msg) + '</ErrorMessage><TimeStamp>' + new Date().toISOString() + '</TimeStamp></GetErpInformationReply>';
 }
 
-/* Replace whatever <Credentials> the browser sent with the logged-in user's credentials. */
-function injectCredentials(xml, s) {
-  const cred = '<Credentials><CatalogUserCredentials><Username>' + xe(s.username) + '</Username><Password>' + xe(s.password) +
-    '</Password><CustomerId>' + xe(s.customerId) + '</CustomerId></CatalogUserCredentials><IsEncrypted>false</IsEncrypted></Credentials>';
-  const stripped = xml.replace(/<Credentials>[\s\S]*?<\/Credentials>|<Credentials\s*\/>/, '');
-  return stripped.replace(/(<GetErpInformationRequest\b[^>]*>)/, '$1' + cred);
+/* ---------- TMConnect V2 (SOAP 1.1, document/literal, namespace http://topmotive.eu/TMConnect) ---------- */
+const GUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+/* Only item numbers (and the browser's item GUIDs, so the reply can be matched) are taken from the browser. */
+function articlesFromBrowser(xml) {
+  const seen = new Set(), out = [];
+  for (const m of xml.matchAll(/<ArticleTmf>([\s\S]*?)<\/ArticleTmf>/g)) {
+    const g = (/<Guid>\s*([^<]*?)\s*<\/Guid>/.exec(m[1]) || [])[1] || '', sku = ((/<ArticleIdErp>([^<]*)<\/ArticleIdErp>/.exec(m[1]) || [])[1] || '').trim();
+    const desc = xe(((/<Description>([^<]*)<\/Description>/.exec(m[1]) || [])[1] || '').replace(/&(lt|gt|quot|apos|amp);/g, (_, e) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[e]).slice(0, 200));
+    if (!SKU_RE.test(sku)) continue;
+    const guid = GUID_RE.test(g) && !seen.has(g) ? g : crypto.randomUUID(); seen.add(guid);
+    out.push({ guid, sku, desc });
+  }
+  return out;
 }
-
-/* TODO: confirm element names against TMConnect_V2.14.wsdl (operation, parameter and result names). */
-function toSoap(innerXml) {
-  const body = innerXml.replace(/^<\?xml[^>]*>\s*/, '')
-    .replace(/^<GetErpInformationRequest\b[^>]*>/, '<' + cfg.soapParam + ' xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">')
-    .replace(/<\/GetErpInformationRequest>\s*$/, '</' + cfg.soapParam + '>');
-  return '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>' +
-    '<GetErpInformation xmlns="' + xe(cfg.soapNs) + '">' + body + '</GetErpInformation></s:Body></s:Envelope>';
+/* Same element order as the XSD (XmlSerializer ignores elements that are out of order). */
+function tmcRequest(arts, s) {
+  const addIds = cfg.tmcAdditionalIds.split(',').map(x => x.split('=')).filter(x => x.length === 2)
+    .map(([k, v]) => '<KeyValueItem><Key>' + xe(k.trim()) + '</Key><Value>' + xe(v.trim()) + '</Value></KeyValueItem>').join('');
+  const tmfs = arts.map(a => '<ArticleTmf><Guid>' + a.guid + '</Guid><AdditionalIdentifiers /><Description>' + a.desc + '</Description><ArticleIdErp>' + xe(a.sku) +
+    '</ArticleIdErp><Type>0</Type></ArticleTmf>').join('');
+  const infos = arts.map((a, i) => '<ErpInformation><Guid>' + crypto.randomUUID() + '</Guid><AdditionalIdentifiers /><Item><Guid>' + a.guid +
+    '</Guid><Type>ArticleTmf</Type></Item><RequestedQuantity>1.0</RequestedQuantity><SortId>' + i + '</SortId><StatusInformation /><Prices /><LinkedItemsCollections /><Warehouses /><Memos /><SpecialIcons /><ControlIndicators /></ErpInformation>').join('');
+  const req = '<request xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+    '<AdditionalIds>' + addIds + '</AdditionalIds>' +
+    '<Credentials><CatalogUserCredentials><Username>' + xe(s.username) + '</Username><Password>' + xe(s.password) + '</Password><CustomerId>' + xe(s.customerId) +
+    '</CustomerId></CatalogUserCredentials><IsEncrypted>false</IsEncrypted></Credentials>' +
+    '<LanguageCodeIso639_1>hr</LanguageCodeIso639_1><ContextId>' + xe(cfg.tmcContextId) + '</ContextId><TimeStamp>' + new Date().toISOString() + '</TimeStamp><SecurityMode>Default</SecurityMode>' +
+    '<MasterData><Articles /><ArticleTmfs>' + tmfs + '</ArticleTmfs><RepairTimes /><ItemsCollections /><Tours /><Vehicles /><Customers /><TextBlocks /><DispatchTypes /><SelectionListItems /><AvailabilityStates /><Icons /><Addresses /><AdvertisementArticle /></MasterData>' +
+    '<ErpArticleInformation>' + infos + '</ErpArticleInformation><TypeId>1</TypeId><SelectedOrderOptions /></request>';
+  return '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><GetErpInformation xmlns="' + xe(cfg.soapNs) + '">' +
+    req + '</GetErpInformation></s:Body></s:Envelope>';
 }
-
-function fromSoap(xml) {
+/* SOAP reply → plain GetErpInformationReply for the browser; anything credential-like is removed. */
+function tmcReply(xml) {
   const fault = /<(?:\w+:)?Fault\b[\s\S]*?<faultstring[^>]*>([\s\S]*?)<\/faultstring>/.exec(xml);
-  if (fault) return errorReply('BC SOAP fault: ' + fault[1]);
-  const m = /<(\w+:)?GetErpInformationResult\b([^>]*)>([\s\S]*)<\/\1?GetErpInformationResult>/.exec(xml);
-  if (!m) return xml; // already a plain reply
-  return '<?xml version="1.0"?>\n<GetErpInformationReply xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' + m[3] + '</GetErpInformationReply>';
+  if (fault) { const e = new Error('SOAP fault'); e.detail = fault[1].slice(0, 300); throw e; }
+  const m = /<((?:\w+:)?GetErpInformationResult)\b([^>]*)>([\s\S]*)<\/\1>/.exec(xml);
+  if (!m) throw new Error('unexpected TMConnect reply');
+  const ns = new Map();
+  for (const tag of (xml.slice(0, m.index).match(/<[A-Za-z][^>]*>/g) || []).concat(['<x' + m[2] + '>']))
+    for (const a of tag.matchAll(/\sxmlns(:\w+)?="([^"]*)"/g)) ns.set(a[1] || '', a[2]);
+  const decl = [...ns].map(([p, u]) => ' xmlns' + p + '="' + xe(u).replace(/"/g, '&quot;') + '"').join('');
+  const inner = m[3].replace(/<((?:\w+:)?)Credentials\b[\s\S]*?<\/\1Credentials>|<(?:\w+:)?Credentials\s*\/>/g, '')
+    .replace(/<((?:\w+:)?)(SessionId|ExternalSessionId)\b[^>]*>[\s\S]*?<\/\1\2>/g, '');
+  const status = +((/<(?:\w+:)?StatusId>\s*(-?\d+)\s*</.exec(inner) || [])[1] || -1);
+  const err = ((/<(?:\w+:)?ErrorMessage>([\s\S]*?)</.exec(inner) || [])[1] || '') + ' ' + ((/<(?:\w+:)?ErrorCode>([\s\S]*?)</.exec(inner) || [])[1] || '');
+  return { status, err: err.trim(), xml: '<?xml version="1.0"?>\n<GetErpInformationReply' + decl + '>' + inner + '</GetErpInformationReply>' };
 }
+function postTmc(payload) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(cfg.tmcUrl), lib = u.protocol === 'https:' ? https : http;
+    const headers = { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: '"' + cfg.soapAction + '"', 'Content-Length': Buffer.byteLength(payload) };
+    if (cfg.tmcAuthHeader) headers.Authorization = cfg.tmcAuthHeader;
+    const r = lib.request(u, { method: 'POST', headers, timeout: 20000 }, res => {
+      const chunks = []; let size = 0;
+      res.on('data', c => { size += c.length; if (size > 20 * 1024 * 1024) r.destroy(new Error('reply too large')); else chunks.push(c); });
+      res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString('utf8') }));
+    });
+    r.on('timeout', () => r.destroy(new Error('TMConnect timeout')));
+    r.on('error', reject);
+    r.end(payload);
+  });
+}
+async function tmcGetErp(arts, s) {
+  const r = await postTmc(tmcRequest(arts, s));   // never log the payload: it contains the password
+  if (r.status >= 400 && !/GetErpInformationResult/.test(r.body)) throw new Error('TMConnect HTTP ' + r.status);
+  return tmcReply(r.body);
+}
+/* Customer number as TKAT sends it: K-customers use the K-code for both fields; sub-users like 12345K1 belong to customer 12345. */
+function customerOf(username) {
+  const m = /^(\d+)K\d+$/i.exec(username);
+  return m ? m[1] : username;
+}
+const loginFails = new Map(); // key -> { t, n }
+function loginBlocked(key) { const f = loginFails.get(key); return !!f && f.t > Date.now() - 15 * 60e3 && f.n >= cfg.loginFails; }
+function loginFailed(key) { const f = loginFails.get(key); if (!f || f.t < Date.now() - 15 * 60e3) loginFails.set(key, { t: Date.now(), n: 1 }); else f.n++; }
 
 /* ---------- BC TKAT API (OData unbound actions) ---------- */
 function bcAction(name, customerNo, skus) {
@@ -244,40 +302,41 @@ async function answerFromBcApi(reqXml, customerNo, homeLocations) {
     new Date().toISOString() + '</TimeStamp>' + md + '<ErpArticleInformation>' + infos + '</ErpArticleInformation><TypeId>1</TypeId></GetErpInformationReply>';
 }
 
-function postBc(payload) {
-  return new Promise((resolve, reject) => {
-    const u = new URL(cfg.bcUrl);
-    const lib = u.protocol === 'https:' ? https : http;
-    const headers = { 'Content-Type': cfg.mode === 'soap' ? 'text/xml; charset=utf-8' : 'application/xml; charset=utf-8', 'Content-Length': Buffer.byteLength(payload) };
-    if (cfg.mode === 'soap') headers.SOAPAction = '"' + cfg.soapAction + '"';
-    if (cfg.bcAuthHeader) headers.Authorization = cfg.bcAuthHeader;
-    const r = lib.request(u, { method: 'POST', headers, timeout: 15000 }, res => {
-      const chunks = []; res.on('data', c => chunks.push(c)); res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString('utf8') }));
-    });
-    r.on('timeout', () => r.destroy(new Error('BC timeout')));
-    r.on('error', reject);
-    r.end(payload);
-  });
-}
-
 async function handle(req, res) {
   cors(req, res);
   if (req.method === 'OPTIONS') return send(res, 204, '');
   const path = new URL(req.url, 'http://x').pathname;
   // Server-side origin check (CORS alone does not stop cross-site POSTs from being sent)
   if (req.method === 'POST' && req.headers.origin && req.headers.origin !== cfg.allowedOrigin) return send(res, 403, 'forbidden');
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  // X-Forwarded-For only behind our own reverse proxy (TRUST_PROXY=1), otherwise a client could fake its IP
+  const ip = String((cfg.trustProxy && req.headers['x-forwarded-for']) || req.socket.remoteAddress || '').split(',').pop().trim();
   if (req.method === 'POST' && limited('ip:' + ip)) return send(res, 429, 'too many requests');
 
   if (req.method === 'POST' && path === '/login') {
-    // TODO: validate the customer against BC (e.g. TMConnect GetSession or a BC user check) before creating the session.
     let b; try { b = JSON.parse(await readBody(req)); } catch (e) { return send(res, 400, 'bad request'); }
-    const customerId = String(b.customerId || '').trim().toUpperCase();
-    if (!/^[A-Z0-9-]{3,20}$/.test(customerId)) return send(res, 400, 'bad request');
-    // The BC TKAT API is called with a service account + customerNo, so BC does not check the customer's password.
-    // Until UNI KAT gets a real login (TKAT/Topmotive account or Tokić identity), only internal dev logins are possible.
-    if (!cfg.devLogin) return send(res, 501, 'Prijava kupca još nije povezana (TKAT/Topmotive ili Tokić identitet)');
+    const username = String(b.username || b.customerId || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,20}$/.test(username)) return send(res, 400, 'bad request');
     if (sessions.size >= cfg.maxSessions) return send(res, 503, 'busy');
+    if (cfg.mode === 'tmconnect') {
+      // TKAT login: TMConnect checks username + password itself (same credentials Topmotive sends).
+      const password = String(b.password || '');
+      if (!password || password.length > 200) return send(res, 400, 'bad request');
+      if (!cfg.tmcUrl) return send(res, 503, 'TMC_URL nije postavljen');
+      if (loginBlocked('ip:' + ip) || loginBlocked('u:' + username)) return send(res, 429, 'Previše neuspjelih prijava, pokušajte za 15 minuta');
+      const cand = { username, password, customerId: customerOf(username) };
+      let ok = false;
+      try { const r = await tmcGetErp([{ guid: crypto.randomUUID(), sku: cfg.probeSku, desc: '' }], cand); ok = r.status === 0; }
+      catch (e) { if (!e.detail) { console.error('TMConnect login check failed:', e.message); return send(res, 502, 'TMConnect nije dostupan'); } }
+      if (!ok) { loginFailed('ip:' + ip); loginFailed('u:' + username); console.warn('login rejected for', username); return send(res, 401, 'Pogrešno korisničko ime ili lozinka'); }
+      const sid = crypto.randomBytes(32).toString('hex');
+      sessions.set(sid, { ...cand, homeLocations: [], exp: Date.now() + cfg.sessionHours * 3600e3 });
+      res.setHeader('Set-Cookie', 'unikat_sid=' + sid + '; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=' + cfg.sessionHours * 3600);
+      return send(res, 200, JSON.stringify({ customerId: cand.customerId, username }), 'application/json');
+    }
+    // bcapi mode: the BC TKAT API is called with a service account + customerNo and does not check the customer's
+    // password, so only internal dev logins are possible there.
+    const customerId = username;
+    if (!cfg.devLogin) return send(res, 501, 'Prijava kupca nije dostupna u bcapi načinu (koristite TMC_MODE=tmconnect)');
     let info = null;
     if (cfg.mode === 'bcapi') {
       try { info = await customerInfo(customerId); } catch (e) { console.error('CustomerInfo failed:', e.message); return send(res, 502, 'BC nije dostupan'); }
@@ -311,15 +370,15 @@ async function handle(req, res) {
         console.error('BC API failed:', e.message); return send(res, 502, errorReply('BC nije dostupan'), 'application/xml; charset=utf-8');
       }
     }
-    if (!cfg.bcUrl) return send(res, 503, errorReply('BC_TMCONNECT_URL nije postavljen'), 'application/xml; charset=utf-8');
-    const inner = injectCredentials(xml, s);
-    try {
-      const r = await postBc(cfg.mode === 'soap' ? toSoap(inner) : inner);
-      const reply = cfg.mode === 'soap' ? fromSoap(r.body) : r.body;
-      return send(res, r.status >= 500 && !/<GetErpInformationReply/.test(reply) ? 502 : 200, reply, 'application/xml; charset=utf-8');
-    } catch (e) {
-      console.error('BC request failed:', e.message); // never log the request body: it contains the password
-      return send(res, 502, errorReply('BC nije dostupan'), 'application/xml; charset=utf-8');
+    if (cfg.mode !== 'tmconnect') return send(res, 503, errorReply('Nepoznat TMC_MODE'), 'application/xml; charset=utf-8');
+    if (!cfg.tmcUrl) return send(res, 503, errorReply('TMC_URL nije postavljen'), 'application/xml; charset=utf-8');
+    if (limited('s:' + s.username)) return send(res, 429, errorReply('Previše upita'), 'application/xml; charset=utf-8');
+    const arts = articlesFromBrowser(xml);
+    if (!arts.length) return send(res, 400, errorReply('Neispravne šifre artikala'), 'application/xml; charset=utf-8');
+    try { return send(res, 200, (await tmcGetErp(arts, s)).xml, 'application/xml; charset=utf-8'); }
+    catch (e) {
+      console.error('TMConnect request failed:', e.message, e.detail || ''); // never log the request: it contains the password
+      return send(res, 502, errorReply('TMConnect nije dostupan'), 'application/xml; charset=utf-8');
     }
   }
 
@@ -328,4 +387,4 @@ async function handle(req, res) {
 }
 
 http.createServer((req, res) => { handle(req, res).catch(e => { console.error(e.message); send(res, 500, 'error'); }); })
-  .listen(cfg.port, cfg.host, () => console.log('UNI KAT ERP gateway on :' + cfg.port + ' [' + cfg.mode + '] → ' + (cfg.mode === 'bcapi' ? (cfg.bcBase || '(BC_BASE_URL not set)') : (cfg.bcUrl || '(BC_TMCONNECT_URL not set)'))));
+  .listen(cfg.port, cfg.host, () => console.log('UNI KAT ERP gateway on :' + cfg.port + ' [' + cfg.mode + '] → ' + (cfg.mode === 'bcapi' ? (cfg.bcBase || '(BC_BASE_URL not set)') : (cfg.tmcUrl || '(TMC_URL not set)'))));
