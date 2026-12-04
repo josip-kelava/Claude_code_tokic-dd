@@ -85,13 +85,15 @@ function drawCats(){var g=$("grp").value;$("cats").replaceChildren();$("cat").re
   DATA.cats.filter(function(c){return c.grp===g;}).forEach(function(c){var r=el("div","row");var n=el("div","nm",c.kat+" "+c.name);n.appendChild(el("small",null,c.n+" artikala · TecDoc veza "+String(c.linked).replace(".",",")+" %"));r.appendChild(n);r.appendChild(bars(c));$("cats").appendChild(r);$("cat").appendChild(new Option(c.kat+" "+c.name,c.kat));});drawF();}
 function drawF(){var c=DATA.cats.filter(function(x){return x.kat===$("cat").value;})[0];var tb=$("ftab");tb.replaceChildren();
   if(!c||!c.facets.length){var tr=el("tr");var td=el("td",null,"Nijedan atribut nije dovoljno popunjen da bi bio filter.");td.colSpan=6;tr.appendChild(td);tb.appendChild(tr);return;}
-  c.facets.forEach(function(f){var tr=el("tr");tr.appendChild(el("td",null,f.l+" ("+f.k+")"));["bc","tcd","add","cm","all"].forEach(function(k){var td=el("td","n"+(k==="all"&&f[k]<50?" lo":""),String(f[k]).replace(".",",")+" %");tr.appendChild(td);});tb.appendChild(tr);});}
+  c.facets.forEach(function(f){var tr=el("tr");tr.appendChild(el("td",null,f.l+" ("+fcode(f)+")"));["bc","tcd","add","cm","all"].forEach(function(k){var td=el("td","n"+(k==="all"&&f[k]<50?" lo":""),String(f[k]).replace(".",",")+" %");tr.appendChild(td);});tb.appendChild(tr);});}
 $("grp").onchange=drawCats;$("cat").onchange=drawF;drawCats();}
 drawOv();
 document.addEventListener("click",function(e){var b=e.target.closest("[data-zm]");if(!b)return;ZM=b.dataset.zm;DATA=ALLD[ZM];try{sessionStorage.setItem("zm",ZM);}catch(x){}drawOv();route();drawNal();});
+/* Šifra atributa: TecDoc CritNo kad postoji u TecDocu, inače BC šifra; za gume „BC/TecDoc“ par. */
+function fcode(f){var k=String(f.k).replace(/T$/,"");if(k.indexOf("/")>-1)return k;return (f.tcd>0||!(f.bc>0||f.add>0))?k:"BC "+k;}
 function ftable(c){var w=el("div","tw");var t=el("table");t.innerHTML='<thead><tr><th>Filter</th><th class="n">BC</th><th class="n">TecDoc</th><th class="n">Dodatni</th><th class="n">Prijedlog CM</th><th class="n">Spojeno</th></tr></thead>';var tb=el("tbody");
   if(!c.facets.length){var tr=el("tr");var td=el("td",null,"Nijedan atribut nije dovoljno popunjen da bi bio filter.");td.colSpan=6;tr.appendChild(td);tb.appendChild(tr);}
-  c.facets.forEach(function(f){var tr=el("tr");tr.appendChild(el("td",null,f.l));["bc","tcd","add","cm","all"].forEach(function(k){tr.appendChild(el("td","n"+(k==="all"&&f[k]<50?" lo":""),String(f[k]).replace(".",",")+" %"));});tb.appendChild(tr);});
+  c.facets.forEach(function(f){var tr=el("tr");tr.appendChild(el("td",null,f.l+" ("+fcode(f)+")"));["bc","tcd","add","cm","all"].forEach(function(k){tr.appendChild(el("td","n"+(k==="all"&&f[k]<50?" lo":""),String(f[k]).replace(".",",")+" %"));});tb.appendChild(tr);});
   t.appendChild(tb);w.appendChild(t);return w;}
 function route(){var m=/^#g=(.+)$/.exec(location.hash),g=m&&decodeURIComponent(m[1]),G=g&&DATA.groups.filter(function(x){return x.grp===g;})[0];
   $("ov").hidden=!!G;$("ov2").hidden=!!G;var v=$("gv");v.hidden=!G;v.replaceChildren();if(!G){return;}
@@ -101,7 +103,7 @@ function route(){var m=/^#g=(.+)$/.exec(location.hash),g=m&&decodeURIComponent(m
   var cats=DATA.cats.filter(function(c){return c.grp===G.grp;});var pnl=el("div","panel");
   cats.forEach(function(c){var r=el("div","row");var n=el("div","nm",c.kat+" "+c.name);n.appendChild(el("small",null,c.n+" artikala · TecDoc veza "+String(c.linked).replace(".",",")+" %"));r.appendChild(n);r.appendChild(bars(c));pnl.appendChild(r);});
   v.appendChild(el("h2",null,"Po kategorijama"));v.appendChild(pnl);
-  v.appendChild(el("h2",null,"Filteri po kategoriji"));v.appendChild(el("p","note","Udio artikala s vrijednošću po izvoru. Crveno = ispod 50 % u spojenim podacima."));
+  v.appendChild(el("h2",null,"Filteri po kategoriji"));v.appendChild(el("p","note","Udio artikala s vrijednošću po izvoru. Crveno = ispod 50 % u spojenim podacima. U zagradi je šifra atributa: TecDoc CritNo, „BC …“ = šifra atributa u BC-u (nema je u TecDocu), kod guma par BC/TecDoc."));
   cats.forEach(function(c){v.appendChild(el("h3",null,c.kat+" "+c.name+" · "+c.n+" artikala"));v.appendChild(ftable(c));});
   window.scrollTo(0,0);}
 window.addEventListener("hashchange",route);route();
