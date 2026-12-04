@@ -156,7 +156,7 @@ for r in list(sheet(D+'/sql/r3.xlsx', 1)) + exs(1) + R21:
             if not val: continue
             attrs[k] = val; src.add(srcname)
             if srcname == 'Prijedlog CM (nepotvrđen)': cmset.append(k)
-    items.append(dict(sku=s, name=h(r[2]).strip(), kat=kat, div=r[4], brand=r[5].strip(), ean=h(r[6]).strip(),
+    items.append(dict(sku=s, name=h(r[2]).strip(), opis=bc.get('500011', ('', ''))[0].strip(), kat=kat, div=r[4], brand=r[5].strip(), ean=h(r[6]).strip(),
         web=r[8], tdlink=1 if (r[9] not in ('','0') and h(r[10])) else 0, attrs=attrs,
         src=sorted(src), bcset=sorted(k for k in bc if k not in SKIP),
         tcdset=sorted(k for k in TCD.get(s,{}) if k not in SKIP), addset=sorted(k for k in ADD.get(s,{}) if k not in SKIP), cmset=sorted(cmset)))

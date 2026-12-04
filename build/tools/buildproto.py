@@ -124,7 +124,8 @@ for i in items:
         for k, v in i['attrs'].items(): pairs += [ix(AK, aki, k), ix(ch['av'], ch['avi'], v)]
     else:
         for k, v in i['attrs'].items(): pairs += [ix(AK, aki, k), ix(AV, avi, v)]
-    (ch['rows'] if nz else rows).append([sku(i['sku']), i['name'], '' if i['brand'].isdigit() else i['brand'], i['ean'], i['kat'], net, STK.get(i['sku'], 0), 0, 0,
+    (ch['rows'] if nz else rows).append([sku(i['sku']), i.get('opis') or i['name'],   # glavni opis: BC atribut Opis (500011), inače naziv
+ '' if i['brand'].isdigit() else i['brand'], i['ean'], i['kat'], net, STK.get(i['sku'], 0), 0, 0,
                  0, 1 if i['web']=='1' else 0, sum(SRC[s] for s in i['src']), pairs])
 # images (real sku -> anon)
 IM = {}
@@ -167,7 +168,7 @@ for r in trows:
     if rr == 'Nije navedeno': q.append('Bez EU oznake')
     if sez == 'Nije navedeno': q.append('Bez sezone')
     dim = (w + '/' + asp + ' R' + rim) if w and asp and rim else ''
-    name = ' '.join(x for x in ('GUMA', brand.upper() if brand != '—' else '', dim, pattern, (li + si) if li else '') if x)
+    name = bc.get('500011', '').split('~')[0].strip() or ' '.join(x for x in ('GUMA', brand.upper() if brand != '—' else '', dim, pattern, (li + si) if li else '') if x)
     tok, bar = STK.get(real, 0), 0
     GUME.append(dict(sku=sku(real), name=name, brand=brand, ean=h_(r[6]).strip(), sub=TSUB.get(r[3], 'gume-os'),
         net=netof(real), w=w, a=asp, r=('R' + rim) if rim else 'Nije navedeno', dk=(w + asp + rim),
